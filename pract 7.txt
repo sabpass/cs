@@ -1,0 +1,62 @@
+Part1:-Configure switch
+Step1:-
+(execute in all router)
+SW(config)#enable secret enpa55
+Step2:-
+(execute in all router)
+SW(config)#line console 0
+SW(config-line)#password conpa55
+SW(config-line)#login
+SW(config-line)#exit
+Step3:-
+(execute in all switches)
+SW(config)#ip domain-name ccnasecurity.com
+SW(config)#username admin secret adminpa55
+SW(config)#line vty 0 4
+SW(config-line)#login local
+SW(configline)#exit
+SW(config)#crypto key generate rsa
+How many bits in the module[512]:1024
+
+Part2:-Configure root bridge
+Step1:-
+Central#show spanning-tree
+SW1#show spanning-tree
+Step2:-
+central(config)#spanning-tree vlan 1 root primary
+central#show spanning-tree
+Step3:-
+SW-1(config)#spanning-tree vlan 1 root secondary
+SW#show spanning-tree
+
+Part3:-Protect aganist STP attacks
+Step1:-
+SWA/B(config)#int range fa0/1-4
+SWA/B(config-if-range)#spanning-tree portfast
+SWA/B(config-if-range)#exit
+Step2:-
+SWA/B(config)#int range fa0/1-4
+SWA/B(config-if-range)#spanning-tree bpduguard enable
+step3:-
+SW-1/2(config)#int range fa0/23-24
+SW-1/2(config-if-range)#spanning-tree guard root
+
+Part4:-
+Step1:-
+SWA/B(config)#int range fa0/1-22
+SWA/B(config-if-range)#switchport mode access
+SWA/B(config-if-range)#switchport port-security
+SWA/B(config-if-range)#switchport port-security maximum 2
+SWA/B(config-if-range)#switchport port-security violation shutdown
+SWA/B(config-if-range)#switchport port-security mac-address sticky
+Step2:-
+SWA/B#show port-security int fa0/1
+Step3:-
+SWA/B(config)#int range fa0/5-22
+SWA/B(config-if-range)#shutdown
+Step4:-
+C1>ping 10.1.1.11
+
+C1>ping 10.1.1.14
+step5:-
+SW-A/B#show port-security int fa0/1

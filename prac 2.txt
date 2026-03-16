@@ -1,0 +1,94 @@
+Objectives:
+
+. Configure a local user account on R1 and configure authentication
+. on the console and VTY lines using local AAA.
+. Verify local AAA authentication from the R1 console and PC client
+
+step 1
+configure password for vty lines
+R1(config)line vty 0 4
+R1(config-line)password vtypa55
+R1(config-line)login
+exit
+
+step 2
+configure ospf on router
+R1(config)enable secret enpa55
+
+step 3
+configure ospf on router
+R1
+R1(config)router ospf 1
+R1(config-router)network 192.168.1.0 0.0.0.255 area 0
+
+step 4
+configure ospf on md5 authentication for all router in area 0
+R1(config)router ospf 1
+R1(config-router)area 0 authentication message-digest
+
+step 5
+configure md5 key for all router in area 0
+R1(config)int gig0/0
+R1(config-if)ip ospf message-digest-key 1 md5 md5pa55
+
+step 6
+R#:verify md5 authentication configuration
+show ip ospf interface
+
+step 7
+verify end-to -end connectivity
+pc 0> ping 192.168.1.1
+(successful)
+pc 1>ping 192.168.1.1
+(successful)
+
+part 2: configure local AAA authentication for console access on R1
+
+step 1
+configure local username on R1
+R1(config)username admin secret adminpa55
+
+step 2
+configure local AAA authentication for console access on R1
+R1(config)aaa new-model
+R1(config)aaa authentication login default local
+
+step 3
+configure the line console to use the defined AAA authentication method
+R1(config)line console 0
+R1(config-line)login authentication default
+
+step 4
+verify the AAA authentication method
+r1(config-line)#end
+r1#exit
+
+part 3:
+configure Local AAA authentication for the vty line on R1
+
+
+step 1:
+configure domain name and crypto key for use wit ssh
+R1(config)ip domain-name ccnasecurity.com
+R1(config)crypto key generate rsa
+bits [512]:1024
+
+step 2:
+configure and list AAA authentication method for the vty line on R1
+R1(config)aaa authentication login ssh-login local
+
+step 3
+configure the vty line to use the defined AAA authentication method
+R1(config)line vty 0 4
+R1(config-line)login authentication ssh-login
+R1(config-line)transport input ssh
+R1(config-line)end
+
+step 4
+verify the AAA authentication method
+pc 0>ssh-1 admin 192.168.1.1
+password:adminpa55
+R1>
+pc 1>ssh-1 admin 192.168.1.1
+passwprdL:adminpa55
+R1>

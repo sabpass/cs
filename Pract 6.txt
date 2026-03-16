@@ -1,0 +1,118 @@
+Objectives
+• Enable IOS IPS.
+• Configure logging.
+• Modify an IPS signature.
+• Verify IPS	
+
+	Part 1: Configure router
+Step 1: Configure secret on router
+R(Config)enable secret enpa55
+
+Step 2: Configure console password on router
+R(Config)line console 0
+R(Config-line)password conpa55
+R(Config-line)login
+exit
+
+Step 3: Configure SSH login on router
+R(Config)ip domain-name ccnasecurity.com
+R(Config)username admin secret adminpa55
+R(Config)line vty 0 4
+R(Config)login local
+R(Config)crypto key generate rsa
+
+Step 4: Configure OSPF on routers
+R1(Config)router ospf 1
+R1(Config-router)network 192.168.1.0 0.0.0.255 area 0
+R1(Config-router)network 10.1.1.0 0.0.0.3 area 0
+
+R2(Config)router ospf 1
+R2(Config-router)network 10.1.1.0 0.0.0.3 area 0
+R2(Config-router)network 10.2.2.0 0.0.0.3 area 0
+
+R3(Config)router ospf 1
+R3(Config-router)network 10.2.2.0 0.0.0.3 area 0
+R3(Config-router)network 192.168.3.0 0.0.0.255 area 0
+
+verify  network connectivity
+PCA>ping 192.168.3.2
+PCC>192.168.1.2
+
+	Part 2: Enable IOS IPS
+Step 1: verify that the security technology package
+R1#show version
+
+Step2: Enable the Security Technology package
+R1(Config)license boot module c1900 technology-package securityk9
+
+Step3:Save the running-config and reload the router
+R1#copy run start
+R1#reload
+
+step4:Verify that the security technology package is enabled
+R1#show version
+
+step5:Create an IOS IPS configuration directory in flash
+R1#mkdir ipsdir
+
+step6:configure the IPS signature storage location
+R1(Config)ip ips config location flash:ipsdir
+
+step7:create an IPS rule
+R1(Config)ip ips name iosips
+
+step8:Enable logging
+R1(Config)ip ips notify log
+R1# clock set hr:min:sec date month year
+R1(config)# service timestamps log datetime msec
+R1(config)# logging host 192.168.1.50
+
+Step9:Configure IOS IPS to use the signature categories.
+R1(config)# ip ips signature-category
+R1(config-ips-category)# category all
+R1(config-ips-category-action)# retired true
+R1(config-ips-category-action)# exit
+R1(config-ips-category)# category ios_ips basic
+R1(config-ips-category-action)# retired false
+R1(config-ips-category-action)# exit
+R1(config-ips-cateogry)# exit
+Do you want to accept these changes? [confirm] <Enter>
+
+step10: Apply the IPS rule to an interface.
+R1(config)# int gig0/0
+R1(config-if)# ip ips iosips out
+
+step11:Use show commands to verify IPS.
+R1# show ip ips all
+output
+
+step12:View the syslog messages
+Click the Syslog server->Services tab-> SYSLOG
+(Output)
+
+	Part 3: Modify the Signature
+Step 1: Change the event-action of a signature.
+R1(config)# ip ips signature-definition
+R1(config-sigdef)# signature 2004 0
+R1(config-sigdef-sig)# status
+R1(config-sigdef-sig-status)# retired false
+R1(config-sigdef-sig-status)# enabled true
+R1(config-sigdef-sig-status)# exit
+R1(config-sigdef-sig)# engine
+R1(config-sigdef-sig-engine)# event-action produce-alert
+R1(config-sigdef-sig-engine)# event-action deny-packet-inline
+R1(config-sigdef-sig-engine)# exit
+R1(config-sigdef-sig)# exit
+R1(config-sigdef)# exit
+Do you want to accept these changes? [confirm] <Enter>
+
+step2:Use show commands to verify IPS.
+R1# show ip ips all
+(Output)
+
+step3:Verify that IPS is working properly.
+PCC> ping 192.168.1.2(Unsuccessful – Request timed out)
+PCA> ping 192.168.3.2(Successful)
+Step 4: View the syslog messages.
+Click the Syslog server->Services tab-> SYSLOG
+

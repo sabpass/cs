@@ -1,0 +1,140 @@
+Prac 5: configure IOS intrusion prevention system(IPS) using the CLI 
+
+-----------------------PART 1----------------------
+(ON ALL ROUTER)
+enable
+configure terminal
+line console 0
+password conpa55
+login
+exit
+
+line vty 0 4
+password vtypass
+login
+exit
+
+enable secret enpa55
+
+ip domain-name ccnasecurity.com
+username admin secret adminpass
+line vty 0 4
+login local
+exit
+crypto key generate rsa 
+1024
+
+(R1)
+ip route 10.2.2.0 255.255.255.252 10.1.1.2
+ip route 192.168.3.0 255.255.255.0 10.1.1.2
+
+(R2)
+ip route 192.168.1.0 255.255.255.0 10.1.1.1
+ip route 192.168.3.0 255.255.255.0 10.2.2.1
+
+(R3)
+ip route 192.168.1.0 255.255.255.0 10.2.2.2
+ip route 10.1.1.0 255.255.255.252 10.2.2.2
+
+
+PCA>ping 192.168.3.3
+PCC>ssh -l admin 10.2.2.2
+password:adminpa55
+exit
+
+then in PC-C desktop-->web browser-->in URL http://192.168.1.3
+
+-----------PART 2-----------
+
+--then in router 3--
+R3# show version
+R3# config
+R3(config)# license boot module c1900 technology-package securityk9
+(it will ask yes or no ): yes
+
+R3(config)#exit
+R3# copy run start
+R3# reload
+(after reload it will ask password and password is )conpa55
+
+(if it ask enable password then it is ) enpa55
+
+R3# show version
+R3(config)# zone security IN-ZONE
+exit
+
+ zone security OUT-ZONE
+exit
+
+----------PART3-------------
+
+R3(config)# access-list 101 permit ip 192.168.3.0 0.0.0.255 any
+R3(config)# class-map type inspect match-all IN-NET-CLASS-MAP
+R3(config-cmap)# match access-group 101
+R3(config-cmap)# exit
+
+
+-------------PART 4--------------
+R3(config)# policy-map type inspect IN-2-OUT-PMAP
+R3(config-pmap-c)# class type inspect IN-NET-CLASS-MAP
+R3(config-pmap-c)# inspect
+R3(config-pmap-c)# exit
+R3(config-pmap)# exit
+
+-----------------PART 5--------------
+(ALL IN ROUTER 3)
+R3(config)# zone-pair security IN-2-OUT-ZPAIR source IN-ZONE destination OUT-ZONE
+R3(config-sec-zone-pair)# service-policy type inspect IN-2-OUT-PMAP
+R3(config-sec-zone-pair)# exit
+R3(config)#
+
+R3(config)# interface gig0/0
+R3(config-if)# zone-member security IN-ZONE
+R3(config-if)# exit
+
+R3(config)# interface serial0/1/0
+R3(config-if)# zone-member security OUT-ZONE
+R3(config-if)# exit
+
+R3# copy run start
+R3# reload
+proceed with reload ?: <enter>
+
+---------------PART 6----------------
+(ALL IN PCC)
+ping 192.168.1.3
+ssh -l admin 10.2.2.2
+password:adminpa55
+
+R3# show policy-map type inspect zone-pair sessions
+Session 175216232 (192.168.3.3 : 1028) => (10.2.2.2 : 22)
+tcp SIS-OPEN / TCP-ESTAB
+
+R2> exit
+
+Desktop → Web browser → URL: http://192.168.1.3
+(Successful)
+
+
+R3# show policy-map type inspect zone-pair sessions
+Session 56526624 (192.168.3.3 : 1031) => (192.168.1.3 : 80)
+tcp SIS-OPEN / TCP-ESTAB
+
+
+------------------PART 7----------------
+
+PCA > ping 192.168.3.3
+(Unsuccessful – Request Timeout)
+
+R2# ping 192.168.3.3
+(unsuccessfull-Request timeout)
+
+
+
+
+
+
+
+
+
+

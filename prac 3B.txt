@@ -1,0 +1,87 @@
+Objective:
+
+. Configure,Apply and verify an extended Numbered ACL.
+
+Scenario:
+
+. Device on one LAN are allowed to remotely access device in another LAN    using SSH Protocol
+.Besides ICMP all traffic from other network is denied.
+
+Part 1: Configure Switch and router
+
+Step 1:Configure ip address on switch
+
+SWA(config)#int vlan1
+SWA(config-if)#ip address 10.101.117.50 255.255.255.248
+SWA(config-if)#no shut
+SWA(config-if)#ip default-gateway 10.101.117.49
+
+SWB(config)#int vlan1
+SWB(config-if)#ip address 10.101.117.34 255.255.255.240
+SWB(config-if)#no shut
+SWB(config-if)#ip default-gateway 10.101.117.33
+
+SWC(config)#int vlan1
+SWC(config-if)#ip address 10.101.117.2 255.255.255.224
+SWC(config-if)#no shut
+SWC(config-if)#ip default-gateway 10.101.117.1
+
+step 2: Apply below command in both switch and router
+RTA/SW(config)#enable secret enpa55
+
+RTA/SW(config)#line console 0
+RTA/SW(config-line)#password conpa55
+RTA/SW(config-line)#login
+
+step 3: Test Connectivity
+pcA>ping 10.101.117.35
+(successful)
+
+pcA>ping 10.101.117.2
+(Successful)
+
+pcB>ping 10.101.117.2
+(Successful)
+
+Part 2: Configure switch and router to support SSH Connection
+step 1: Execute below commands on all router and switch
+
+RTA/SW(config)#ip domain-name ccnasecurity.com
+RTA/SW(config)username admin secret adminpa55
+
+RTA/SW(config)line vty 0 4
+RTA/SW(config-line)login local
+RTA/SW(config-line)exit
+RTA/SW(config)crypto key generate rsa
+
+How many bits in modulus[512]:1024
+
+Step2:Verify the ssh connection
+
+pcA>ssh -l admin 10.101.117.2
+password:adminpa55
+
+pcB>ssh -l admin 10.101.117.2
+password:adminpa55
+
+
+Part 3: Configure ,Apply and verify Extended number ACL.
+
+Step 1 configure extended ACL
+R1(config)#access-list 199 permit tcp 10.101.117.32 0.0.0.15 10.101.117.0 0.0.0.31 eq 22
+R1(config)#access-list 199 permit icmp any any
+R1(config)#int gig0/2
+R1(config-if)#ip access-group 199 out
+
+Step 2 : Verify the extended ACL implementation
+
+pcB>ping 10.101.117.51
+(Successful)
+
+pcB>ping 10.101.117.2
+(Successful)
+
+pcB> ssh -l admin 10.101.117.2
+password:adminpa55
+SWC>
+

@@ -1,0 +1,209 @@
+Practical-10
+Objective:
+Verify connectivity and explore the ASA.
+Configure basic ASA settings and interface security levels.
+Configure routing, address translation, and inspection policy.
+Configure DHCP, AAA and SSH,
+Configure a DMZ, static NAT and ACLs.
+
+
+
+part1: configure router
+Step1: Configure secret on router
+R(config)enable secret enpa55
+
+step 2: configure console password on router
+R(config)#line console 0
+R(config-line)#password conpa55
+R(config-line)#login
+exit
+
+Step3:Configure SSH login on router 
+R(config)#ip domain-name ccnasecurity.com
+R(config)#username admin secret adminpa55
+R(config)#line vty 0 4
+R(config-line)#login local
+exit
+R(config)#crypto key generate rsa
+How many bits in the modulus[512]:1024
+
+Step 4: Configure OSPF on router
+R1(config)#router ospf 1
+R1(config-router)#network 209.165.200.0 0.0.0.7 area 0
+R1(config-router)#network 10.1.1.0 0.0.0.3 area 0
+
+R2(config)#router ospf 1
+R2(config-router)#network 10.1.1.0 0.0.0.3 area 0
+R2(config-router)#network 10.2.2.0 0.0.0.3 area 0
+
+R3(config)#router ospf 1
+R3(config-router)#network 172.16.3.0 0.0.0.255 area 0
+R3(config-router)#network 10.2.2.0 0.0.0.3 area 0
+
+Step 5: Verify Connectivity
+send packets from:
+PCC --> R1,R2,R3
+(Successful)
+send packets from:
+PCC --> ASA,PC-B,DMZ Server
+(Unsuccessful)
+
+part 2 : Explore EXEC mode
+
+Step 1: Determine the ASA Version, interfaces, and license 
+Enter privileged EXEC mode
+ASA#en
+A password has not been set
+ASA#show version
+Hardware:ASASS0S,512MB RAM, CPU Geode500MHZ
+Internal ATA compact flash, 128MB
+Blos lash MSOFW016 @.oxffoooo,2048mb
+
+Step 2: Determine the file system and contents of flash memory
+ASA#show file system
+
+ASA#show flash:
+
+
+Part 3: Configure ASA settings and Interface Security
+
+Step 1: Configure the hostname and domain name
+ASA(config)#hostname CCNAS-ASA
+CCNAS-ASA(config)#domain-name ccnasecurity.com
+
+Step 2: Configure the enable mode password
+CCNAS-ASA(config)#enable password enpa55
+
+Step 3 : Set the date and time
+CCNAS-ASA(config)#clock set
+
+Step4 : Configure the inside and outside interface
+CCNAS-ASA(config)#int vlan 1
+CCNAS-ASA(config-if)#nameif inside
+CCNAS-ASA(config-if)#ip address 192.168.1.1 255.255.255.0
+CCNAS-ASA(config-if)#security-level 100
+
+CCNAS-ASA(config)#int vlan 2
+CCNAS-ASA(config-if)#nameif outside
+CCNAS-ASA(config-if)#ip address 209.165.200.226 255.255.255.248
+CCNAS-ASA(config-if)#security-level 0
+
+step 5: check the configuration
+CCNAS-ASA#show int ip brief
+
+CCNAS-ASA#show ip address
+
+CCNAS-ASA#show switch vlan
+
+step 6: Test Connectivity to the RSA
+PCB -->ASA
+successful
+PCB -->R1
+unsuccessful
+
+
+Part 4 : configure Routing , Address Translation and Inspection Policy
+
+Step 1: Configure a static default route for the ASA
+CCNAS-ASA#show route
+
+CCNAS-ASA(config)#route outside 0.0.0.0 0.0.0.0 209.165.200.225
+
+CCNAS-ASA#show route
+
+Step 2: Test Connectivity
+ASA --> R1
+successful
+
+Step 3: Configure address translation using PAT and network objects
+CCNAS-ASA(config)#object network inside-net
+CCNAS-ASA(config-network-object)#subnet 192.168.1.0 255.255.255.0
+CCNAS-ASA(config-network-object)#nat (inside,outside) dynamic interface
+CCNAS-ASA(config-network-object)#end
+
+step 4: Test connectivity 
+CCNAS-ASA#show run
+Object network inside-net
+subnet 192.168.1.0 255.255.255.0
+
+PCB-->R1
+unsuccessful
+CCNAS-ASA#Show nat
+Auto NAT Policies (section2)
+1(inside)to (outside) source dynamic inside-net interface translate_hits=1,untranslate_hits=1
+
+step5: Modify the default MPF application inspection global service policy
+CCNAS-ASA(config)#class-map inspection_default
+CCNAS-ASA(config-cmap)#match default-inspection-traffic
+CCNAS-ASA(config-cmap)#exit
+CCNAS-ASA(config)#policy-map global_policy
+CCNAS-ASA(config-pmap)#class inspection_default
+CCNAS-ASA(config-pmap-c)#inspect icmp
+CCNAS-ASA(config-pmap-c)#exit
+CCNAS-ASA(config)#service-policy global_policy global
+
+step 6 : Test connectivity
+PCB-->R1
+successful
+
+Part 5 : configure DHCP,AAA,and SSH
+
+Step1: Configure the ASA as a DHCP server
+CCNAS-ASA(config)#dhcpd address 192.168.1.5-192.168.1.36 inside
+CCNAS-ASA(config)#dhcpd dns 209.165.201.2 int inside
+CCNAS-ASA(config)#dhcpd enable inside
+
+change PC-B from a static IP address to a DHCP client, and verify it , receives IP addressing Information 
+
+Step 2 : Configure AAA to use the local database for authentication 
+
+CCNAS-ASA(config)#username admin password adminpa55
+CCNAS-ASA(config)#aaa authentication ssh console LOCAL
+
+Step3: configure remote access to the ASA
+CCNAS-ASA(config)#crypto key generate rsa modulus 1024
+Do you really want to replace them? [yes/no]:no
+CCNAS-ASA(config)#ssh 192.168.1.0 255.255.255.0 inside
+CCNAS-ASA(config)#ssh 172.16.3.3 255.255.255.255 outside
+CCNAS-ASA(config)#ssh timeout 10
+
+step 4:Verify SSH session
+PCB>ssh - l admin 192.168.1.1
+pass: adminpa55
+CCNAS-ASA>exit
+
+PCC>ssh -l admin 209.168.200.226
+paas: adminpa55
+CCNAS-ASA>exit
+
+
+part 6 : Configure a DMZ , static NAT and ACLs
+
+step 1:configure the DMZ interfaces VLAN3 on the ASA
+CCNAS-ASA(config)#int vlan 3
+CCNAS-ASA(config)#ip address 192.168.2.1 255.255.255.0
+CCNAS-ASA(config)#no forword int vlan 1
+CCNAS-ASA(config)#nameif dmz
+CCNAS-ASA(config)#security-level 70
+CCNAS-ASA(config)#int et0/2
+CCNAS-ASA(config)#switchport access vlan 3
+
+step 2: check the configurations
+CCNAS-ASA#show int ip brief
+
+CCNAS-ASA#show ip address
+
+CCNAS-ASA#show switch vlan
+
+Step 3 :configure static NAT to the DMZ server using a network object 
+CCNAS-ASA(config)#object network dmz-server
+CCNAS-ASA(config-network-object)#host 192.168.2.3
+CCNAS-ASA(config-network-object)#nat (dmz,outside) static 209.165.200.227
+CCNAS-ASA(config-network-object)#exit
+
+step 4: configure an ACL to allow access to the DMZ server from the internet
+CCNAS-ASA(config)#access-list OUTSIDE-DMZ permit icmp any host 192.168.2.3
+CCNAS-ASA(config)#access-list OUTSIDE-DMZ permit tcp any host 192.168.2.3 eq 80
+CCNAS-ASA(config)#access-group OUTSIDE-DMZ in int outside
+
+step 5 : Test access to the DMZ server

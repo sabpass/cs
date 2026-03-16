@@ -1,0 +1,187 @@
+Pract--9
+--------------------------------
+objectives:
+1.verify connectivity throughtout the network
+2.configure r1 to support d site to site ipsec vpn with r3
+-------------------------------------------------------------
+Part1--configure router
+steps:-
+
+R(config)
+
+enable secret enpa55
+line console 0
+password conpa55
+login
+exit
+ip domain-name ccnasecurity.com
+username admin secret adminpa55
+line vty 0 4
+login local
+crypto key generate rsa
+
+1024
+
+R1(config)
+
+router ospf 1
+network 192.168.1.0 0.0.0.255 area 0
+network 10.1.1.0 0.0.0.3 area 0
+
+r2
+
+router ospf 1
+network 192.168.2.0 0.0.0.255 area 0
+network 10.2.2.0 0.0.0.3 area 0
+network 10.1.1.0 0.0.0.3 area 0
+
+r3
+
+router ospf 1
+network 192.168.3.0 0.0.0.255 area 0
+network 10.2.2.0 0.0.0.3 area 0
+
+pca> ping 192.168.3.3
+----------(s)---------
+pca>ping 192.168.2.3
+----------(s)---------
+pcb>ping 192.168.3.3
+-------------------------------------------
+part2-- configure IPsec parameters on r1
+------------------------------------------
+stp1: check if the security package is enabled
+R1# Show version
+
+stp2:enable the security tech package
+r1(config)
+license boot module C1900 technology-package securityK9
+
+yes
+
+stp3: save the running config and reload
+r1#
+
+copy run start
+<press enter>
+reload
+<press enter>
+
+stp4: verify the package
+R1# 
+Show version
+
+stp5:configure  router r1 to support a vpn with r3
+r1(congif)
+access-list 110 permit ip 192.168.1.0 0.0.0.255 192.168.3.0 0.0.0.255
+
+step 6: configure the ike phase1 on r1
+(r1)
+r1(config)
+crypto isakmp policy 1 0
+encryption aes 256
+authentication pre-share
+group 5
+exit
+crypto isakmp key vpnpa55 address 10.2.2.2
+
+step 7: configure the ike phase2 on r1
+(r1)
+r1(config)
+crypto ipsec transform-set VPN-SET esp-aes esp-sha-hmac
+description VPN connection to R3
+set peer 10.2.2.2
+set transform-set VPN-SET
+match address 110
+exit
+
+step 8: configure crypto map on the outgoing interface
+(r1)
+
+int se 0/1/0
+crypto map VPN-MAP
+
+------------------------------------------------
+Part 3: configure IPsec parameters on r3
+--------------------------------------------------
+stp1:check if the security package is enabled
+R3# Show version
+
+stp2:enable the security tech package
+r3(config)
+license boot module C1900 technology-package securityK9
+
+yes
+
+stp3:save the running config and reload
+r3#
+
+copy run start
+<press enter>
+reload
+<press enter>
+
+stp4:verify the package
+R3# 
+Show version
+
+stp5:configure  router r1 to support a vpn with r1
+r3(congif)
+access-list 110 permit ip 192.168.3.0 0.0.0.255 192.168.1.0 0.0.0.255
+
+step 6: configure the ike phase1 on r3
+(r3)
+
+r3(config)#crypto isakmp policy 1 0
+encryption aes 256
+authentication pre-share
+group 5
+exit
+crypto isakmp key vpnpa55 address 10.1.1.2
+
+step 7: configure the ike phase2 on r3
+(r3)
+
+r3(config)#crypto ipsec transform-set VPN-SET esp-aes esp-sha-hm ac
+description VPN connection to R1
+set peer 10.1.1.2
+set transform-set VPN-SET
+match address 110
+exit
+
+step 8: configure crypto map on the outgoing interface
+(r3)
+
+int se 0/1/0
+crypto map VPN-MAP
+
+-----------------------------------------
+part 4: verify the IPsec vpn
+------------------------------------------
+
+stp1:
+R1#
+show crypto ipsec Sa
+#pkts encaps:0, #pkts encrypt:0, #pkts digest:0 
+#pkts decaps:0, #pkts decrypt:0, #pkts verify:0
+
+stp2:
+pcc> ping 192.168.1.3
+
+stp3:
+R1#
+show crypto ipsec Sa
+#pkts encaps:4, #pkts encrypt:4, #pkts digest:0 
+#pkts decaps:4, #pkts decrypt:4, #pkts verify:0
+
+stp4:
+pcb> ping 192.168.1.3
+r1# ping 192.168.3.3
+r3# ping 192.168.1.3
+
+stp5:
+R1#
+show crypto ipsec Sa
+#pkts encaps:0, #pkts encrypt:4, #pkts digest:0 
+#pkts decaps:0, #pkts decrypt:4, #pkts verify:0
+
+
